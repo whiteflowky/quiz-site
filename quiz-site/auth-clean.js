@@ -11,8 +11,9 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 function generatedAvatar(seed){let h=0;for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))>>>0;const hue=h%360;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="28" fill="hsl(${hue},70%,55%)"/><circle cx="35" cy="42" r="8" fill="white"/><circle cx="65" cy="42" r="8" fill="white"/><path d="M28 68 Q50 82 72 68" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/></svg>`;return 'data:image/svg+xml,'+encodeURIComponent(svg)}
 function setAvatar(user){const a=document.querySelector('.avatar');if(!a)return;if(user){a.textContent='';a.style.backgroundImage=`url("${generatedAvatar(user.id||user.email)}")`;a.style.backgroundSize='cover'}else{a.textContent='游';a.style.backgroundImage='none'}}
-document.addEventListener('DOMContentLoaded',()=>{setAvatar(null);if(sb)sb.auth.getUser().then(({data})=>{if(data.user)setAvatar(data.user)})});
+document.addEventListener('DOMContentLoaded',()=>{setAvatar(null);if(sb)sb.auth.getUser().then(({data})=>{if(data.user){setAvatar(data.user);updateAdminLink(data.user)}})});
 async function routeAfterLogin(user){const {data}=await sb.from('profiles').select('role').eq('id',user.id).single();if(data?.role==='admin')location.href='admin.html';else if(typeof home==='function')home()}
 
 async function updateAdminLink(user){const link=document.querySelector('#adminLink');if(!link||!user||!sb)return;const {data}=await sb.from('profiles').select('role').eq('id',user.id).single();link.classList.toggle('hidden',data?.role!=='admin')}
+
 
