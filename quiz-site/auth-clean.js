@@ -14,6 +14,7 @@ function setAvatar(user){const a=document.querySelector('.avatar');if(!a)return;
 document.addEventListener('DOMContentLoaded',()=>{setAvatar(null);if(sb)sb.auth.getUser().then(({data})=>{if(data.user){setAvatar(data.user);updateAdminLink(data.user)}})});
 async function routeAfterLogin(user){const {data}=await sb.from('profiles').select('role').eq('id',user.id).single();if(data?.role==='admin')location.href='admin.html';else if(typeof home==='function')home()}
 
-async function updateAdminLink(user){const link=document.querySelector('#adminLink');if(!link||!user||!sb)return;const {data}=await sb.from('profiles').select('role').eq('id',user.id).single();link.classList.toggle('hidden',data?.role!=='admin')}
+async function updateAdminLink(user){const link=document.querySelector('#adminLink');if(!link||!user||!sb)return;const {data}=await sb.from('profiles').select('role').eq('id',user.id).single();link.classList.toggle('hidden',data?.role!=='admin');link.style.display=data?.role==='admin'?'inline-flex':'none'}
+
 
 
