@@ -18,3 +18,4 @@ async function updateAdminLink(user){const link=document.querySelector('#adminLi
 
 
 
+setInterval(async()=>{if(!window.sb)return;const {data}=await sb.auth.getUser();if(data.user)updateAdminLink(data.user)},2000);
