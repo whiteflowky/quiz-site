@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>知问 · 在线刷题</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">知</span><span>知问</span></div>
+      <p class="side-label">学习空间</p>
+      <nav>
+        <button class="nav-item active" data-view="home"><span>⌂</span>学习概览</button>
+        <button class="nav-item" data-view="banks"><span>▤</span>题库中心</button>
+        <button class="nav-item" data-view="mistakes"><span>↻</span>错题本 <b id="mistakeCount">0</b></button>
+        <button class="nav-item" data-view="stats"><span>◔</span>学习统计</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="cloud-dot"></div><span>云端同步已开启</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="mobile-brand">知问</div><div class="search">⌕ <input id="searchInput" placeholder="搜索题库或题目..." /></div><div class="user-chip"><button class="btn btn-primary" id="authBtn">登录 / 注册</button><span class="avatar">林</span><span id="userName">游客</span></div></header>
+      <section id="content"></section>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+

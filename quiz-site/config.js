@@ -1,0 +1,2 @@
+window.SUPABASE_URL = 'https://ccrfzadbmovsojwulohh.supabase.co';
+window.SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNjcmZ6YWRibW92c29qd3Vsb2hoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg4MDAzNDQsImV4cCI6MjExNDM3NjM0NH0.K6H5z3lrp5MJSRYAy-Ti8oy-MPNpak4zcSXL7vT7mpU';
