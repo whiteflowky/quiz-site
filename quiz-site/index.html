@@ -40,3 +40,4 @@
 // Email verification and password recovery
 const forgot=document.querySelector('#forgotPassword');if(forgot)forgot.onclick=async()=>{const email=prompt('请输入注册邮箱');if(!email)return;const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});toast(r.error?r.error.message:'重置链接已发送，请检查邮箱')};
 
+
