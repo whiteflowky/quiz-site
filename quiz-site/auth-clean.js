@@ -19,3 +19,4 @@ async function updateAdminLink(user){const link=document.querySelector('#adminLi
 
 
 setInterval(async()=>{if(!window.sb)return;const {data}=await sb.auth.getUser();if(data.user)updateAdminLink(data.user)},2000);
+document.addEventListener('DOMContentLoaded',()=>{const clock=document.querySelector('#studyClock');if(clock){const update=()=>clock.textContent='当前时间 '+new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date());update();setInterval(update,1000)}});
