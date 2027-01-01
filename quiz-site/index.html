@@ -22,7 +22,7 @@
       <div class="sidebar-bottom"><div class="cloud-dot"></div><span>云端同步已开启</span></div>
     </aside>
     <main class="main">
-      <header class="topbar"><div class="mobile-brand">知问</div><div class="search">⌕ <input id="searchInput" placeholder="搜索题库或题目..." /></div><div class="user-chip"><button class="btn btn-primary" id="authBtn">登录 / 注册</button><span class="avatar">林</span><span id="userName">游客</span></div></header>
+      <header class="topbar"><div class="mobile-brand">知问</div><div class="search">⌕ <input id="searchInput" placeholder="搜索题库或题目..." /></div><div class="user-chip"><button class="btn btn-primary" id="authBtn" onclick="openAuth()">登录 / 注册</button><span class="avatar">林</span><span id="userName">游客</span></div></header>
       <section id="content"></section>
     </main>
   </div>
@@ -38,3 +38,4 @@
 
 // Email verification and password recovery
 const forgot=document.querySelector('#forgotPassword');if(forgot)forgot.onclick=async()=>{const email=prompt('请输入注册邮箱');if(!email)return;const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});toast(r.error?r.error.message:'重置链接已发送，请检查邮箱')};
+
