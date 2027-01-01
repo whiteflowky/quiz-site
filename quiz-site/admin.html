@@ -1,8 +1,14 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知问 · 管理后台</title><link rel="stylesheet" href="styles.css"></head><body><main class="admin-shell"><div class="admin-head" style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="eyebrow">ADMIN CONSOLE</div><h1>管理后台</h1><p>管理用户账号与在线题库。</p></div><a class="btn btn-ghost admin-back" style="text-decoration:none" href="index.html">← 返回学习界面</a></div><div class="admin-grid"><div class="card"><h2>新增题目</h2><input id="bank" placeholder="题库名称"><input id="question" placeholder="题目内容"><input id="options" placeholder="选项，用逗号分隔"><input id="answer" type="number" min="0" placeholder="正确选项序号"><textarea id="explanation" placeholder="解析"></textarea><button id="save" class="btn btn-primary">保存题目</button></div><div class="card"><h2>Word 题库导入</h2><p>支持统一格式的 .docx 文件，先预览再导入。</p><input id="wordFile" type="file" accept=".docx"><div id="wordPreview" class="word-preview">尚未选择文件</div><button id="importWord" class="btn btn-primary" disabled>批量导入 questions</button></div><div class="card"><h2>题目列表</h2><div id="list">正在加载…</div></div></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知问 · 管理后台</title><link rel="stylesheet" href="styles.css"></head><body><main class="admin-shell"><div class="admin-head" style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="eyebrow">ADMIN CONSOLE</div><h1>管理后台</h1><p>管理用户账号与在线题库。</p></div><a class="btn btn-ghost admin-back" style="text-decoration:none" href="index.html">← 返回学习界面</a></div><div class="admin-grid"><div class="card"><h2>新增题目</h2><input id="bank" placeholder="题库名称"><input id="question" placeholder="题目内容"><input id="options" placeholder="选项，用逗号分隔"><input id="answer" type="number" min="0" placeholder="正确选项序号"><textarea id="explanation" placeholder="解析"></textarea><button id="save" class="btn btn-primary">保存题目</button></div><div class="card"><h2>Word 题库导入</h2><p>支持统一格式的 .docx 文件（题号. 题干 / A–D 选项 / 答案 / 解析），先预览再导入。</p><input id="importBank" placeholder="题库名称（留空则取文件名）"><input id="wordFile" type="file" accept=".docx"><div id="wordPreview" class="word-preview">尚未选择文件</div><button id="importWord" class="btn btn-primary" disabled>批量导入 questions</button></div><div class="card"><h2>题目列表</h2><div id="list">正在加载…</div></div></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script src="config.js"></script>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const TYPE_LABEL = { single: '单选', multiple: '多选', tf: '判断' };
+let parsedQuestions = [];
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
 
 async function init() {
   const { data: { user } } = await sb.auth.getUser();
@@ -16,28 +22,36 @@ async function init() {
 }
 
 async function load() {
-  const r = await sb.from('questions').select('*').order('created_at', { ascending: false });
-  document.querySelector('#list').innerHTML = (r.data || []).map(q =>
-    `<div class="activity"><b>${q.bank}</b>\u3000${q.question}<button onclick="del(${q.id})" class="btn btn-ghost">删除</button></div>`
-  ).join('') || '暂无题目';
+  const box = document.querySelector('#list');
+  const r = await sb.from('questions').select('*', { count: 'exact' }).order('created_at', { ascending: false }).limit(300);
+  if (r.error) { box.textContent = '加载失败：' + r.error.message; return; }
+  const rows = r.data || [];
+  const total = r.count == null ? rows.length : r.count;
+  box.innerHTML = rows.length
+    ? `<div class="muted" style="margin-bottom:8px">题库共 ${total} 题，以下显示最近 ${rows.length} 题</div>` + rows.map(q =>
+        `<div class="activity"><b>${esc(q.bank)}</b> <span class="pill">${TYPE_LABEL[q.type] || '单选'}</span> ${esc(q.question)}<button onclick="del(${q.id})" class="btn btn-ghost">删除</button></div>`
+      ).join('')
+    : '暂无题目';
 }
 
 document.querySelector('#save').onclick = async () => {
+  const opts = options.value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
   const r = await sb.from('questions').insert({
-    bank: bank.value,
-    question: question.value,
-    options: JSON.stringify(options.value.split(',')),
+    bank: bank.value.trim() || '手动录入',
+    type: 'single',
+    question: question.value.trim(),
+    options: opts,
     answer: Number(answer.value),
     explanation: explanation.value
   });
-  if (r.error) alert(r.error.message); else { alert('已保存'); load(); }
+  if (r.error) alert('保存失败：' + r.error.message);
+  else { alert('已保存'); load(); }
 };
 
 async function del(id) {
-  if (confirm('确定删除？')) {
-    await sb.from('questions').delete().eq('id', id);
-    load();
-  }
+  if (!confirm('确定删除？')) return;
+  const r = await sb.from('questions').delete().eq('id', id);
+  if (r.error) alert('删除失败：' + r.error.message); else load();
 }
 
 init();
@@ -45,58 +59,95 @@ init();
 const wordFile = document.querySelector('#wordFile');
 const preview = document.querySelector('#wordPreview');
 const importBtn = document.querySelector('#importWord');
-let parsedQuestions = [];
+const importBank = document.querySelector('#importBank');
 
 wordFile.onchange = async () => {
   const f = wordFile.files[0];
   if (!f) return;
   preview.textContent = '正在解析…';
+  importBtn.disabled = true;
   const text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
-  parsedQuestions = parseWord(text);
+  const bankName = importBank.value.trim() || f.name.replace(/\.[^.]+$/, '');
+  parsedQuestions = parseWord(text, bankName);
+  const cnt = parsedQuestions.reduce((a, q) => (a[q.type] = (a[q.type] || 0) + 1, a), {});
   preview.innerHTML = parsedQuestions.length
-    ? parsedQuestions.map((q, i) => `<div class="question-row"><div class="q-content"><b>${i + 1}. ${q.question}</b><small>${q.options.join(' / ')} \u00b7 答案 ${String.fromCharCode(65 + q.answer)}</small></div></div>`).join('')
+    ? `<div class="muted" style="margin-bottom:8px">共识别 ${parsedQuestions.length} 题（单选 ${cnt.single || 0} · 多选 ${cnt.multiple || 0} · 判断 ${cnt.tf || 0}）</div>` +
+      parsedQuestions.map((q, i) => {
+        const ansText = q.type === 'multiple' ? q.answers.map(x => String.fromCharCode(65 + x)).join('')
+          : q.type === 'tf' ? (q.answer === 0 ? '√ 正确' : '× 错误')
+          : String.fromCharCode(65 + q.answer);
+        return `<div class="question-row"><div class="q-content"><b>${i + 1}. ${esc(q.question)}</b><small>${TYPE_LABEL[q.type]} · ${q.options.map(esc).join(' / ')} · 答案 ${ansText}</small></div></div>`;
+      }).join('')
     : '未识别到题目，请按示例格式整理 Word';
   importBtn.disabled = !parsedQuestions.length;
 };
 
-function parseWord(text) {
-  // mammoth 的段落之间是空行（\n\n）：先按换行拆成单行段落，再以「题号. / 题号、」开头的行切题
+function parseWord(text, bankName) {
+  bankName = bankName || 'Word导入题库';
+  // mammoth 段间是空行：按换行拆成单行，再以「数字. / 数字、」开头的行切题
   const lines = text.replace(/\r\n?/g, '\n').split(/\n+/).map(s => s.trim()).filter(Boolean);
   const blocks = [];
   let cur = null;
   for (const line of lines) {
-    if (/^\d+[.、]\s*/.test(line)) {
-      cur = [line];
-      blocks.push(cur);
-    } else if (cur) {
-      cur.push(line);
-    }
+    if (/^\d+[.、]\s*/.test(line)) { cur = [line]; blocks.push(cur); }
+    else if (cur) cur.push(line);
   }
-  return blocks.map(block => {
-    const stem = block[0].replace(/^\d+[.、]\s*/, '');
+  const out = [];
+  for (const block of blocks) {
+    const stem = block[0].replace(/^\d+[.、]\s*/, '').trim();
     const opts = [];
-    let ans = null;
-    let exp = '';
+    let letters = null, boolAns = null, exp = '';
     for (const line of block.slice(1)) {
       let m;
       if ((m = line.match(/^([A-D])[.、]\s*(.+)$/))) { opts.push(m[2].trim()); continue; }
-      if ((m = line.match(/^答案\s*[:：]\s*([A-D])\s*$/i))) { ans = 'ABCD'.indexOf(m[1].toUpperCase()); continue; }
+      if ((m = line.match(/^答案\s*[:：]\s*(.+)$/))) {
+        const v = m[1].trim();
+        if (/^[√✓]/.test(v) || /^正确/.test(v) || /^对(\s|（|\(|$)/.test(v) || /^T(\s|$)/.test(v)) boolAns = true;
+        else if (/^[×✗]/.test(v) || /^错误/.test(v) || /^错(\s|（|\(|$)/.test(v) || /^F(\s|$)/.test(v)) boolAns = false;
+        else {
+          const cleaned = v.replace(/[\s,，、]/g, '');
+          if (/^[A-Da-d]+$/.test(cleaned)) letters = cleaned.toUpperCase();
+        }
+        continue;
+      }
       if ((m = line.match(/^解析\s*[:：]\s*(.*)$/))) { exp = m[1].trim(); continue; }
     }
-    if (ans === null || opts.length < 2 || ans >= opts.length) return null;
-    return { bank: 'Word导入题库', question: stem.trim(), options: opts, answer: ans, explanation: exp.trim() };
-  }).filter(Boolean);
+    if (boolAns !== null) {
+      out.push({ bank: bankName, type: 'tf', question: stem, options: ['正确', '错误'], answer: boolAns ? 0 : 1, answers: [], explanation: exp });
+    } else if (letters !== null && opts.length >= 2) {
+      const idx = [...new Set(letters.split('').map(ch => ch.charCodeAt(0) - 65))]
+        .filter(i => i >= 0 && i < opts.length).sort((a, b) => a - b);
+      if (!idx.length) continue;
+      if (idx.length === 1) out.push({ bank: bankName, type: 'single', question: stem, options: opts, answer: idx[0], answers: [], explanation: exp });
+      else out.push({ bank: bankName, type: 'multiple', question: stem, options: opts, answer: null, answers: idx, explanation: exp });
+    }
+  }
+  return out;
 }
 
 importBtn.onclick = async () => {
   importBtn.disabled = true;
   const { data: { user } } = await sb.auth.getUser();
   const role = await sb.from('profiles').select('role').eq('id', user.id).single();
-  if (role.data?.role !== 'admin') { alert('无权限'); return; }
-  const rows = parsedQuestions.map(q => ({ ...q, options: JSON.stringify(q.options) }));
-  const r = await sb.from('questions').insert(rows);
-  if (r.error) alert(r.error.message);
-  else { alert(`成功导入 ${rows.length} 道题`); load(); }
+  if (role.data?.role !== 'admin') { alert('无权限'); importBtn.disabled = false; return; }
+  const bankName = (parsedQuestions[0] && parsedQuestions[0].bank) || importBank.value.trim() || 'Word导入题库';
+  const existing = await sb.from('questions').select('id', { count: 'exact', head: true }).eq('bank', bankName);
+  if (existing.count) {
+    if (!confirm(`题库「${bankName}」已有 ${existing.count} 道题。\n继续导入会先删除该题库的旧题，再写入本次 ${parsedQuestions.length} 道新题。\n确定覆盖吗？`)) { importBtn.disabled = false; return; }
+    const delOld = await sb.from('questions').delete().eq('bank', bankName);
+    if (delOld.error) { alert('清理旧题失败：' + delOld.error.message); importBtn.disabled = false; return; }
+  }
+  let done = 0;
+  for (let i = 0; i < parsedQuestions.length; i += 200) {
+    const chunk = parsedQuestions.slice(i, i + 200);
+    const r = await sb.from('questions').insert(chunk);
+    if (r.error) { alert(`导入中断：已成功 ${done} / ${parsedQuestions.length} 题。\n原因：${r.error.message}`); break; }
+    done += chunk.length;
+    importBtn.textContent = `导入中… ${done} / ${parsedQuestions.length}`;
+  }
+  if (parsedQuestions.length && done === parsedQuestions.length) alert(`成功导入 ${done} 道题`);
+  importBtn.textContent = '批量导入 questions';
   importBtn.disabled = false;
+  load();
 };
 </script></body></html>
