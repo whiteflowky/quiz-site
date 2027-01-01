@@ -21,6 +21,11 @@ create table if not exists public.mistakes (
 alter table public.profiles enable row level security;
 alter table public.question_attempts enable row level security;
 alter table public.mistakes enable row level security;
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.question_attempts to authenticated;
+grant select, insert, update, delete on public.mistakes to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 create policy "profiles own" on public.profiles for all using (auth.uid() = id) with check (auth.uid() = id);
 create policy "attempts own" on public.question_attempts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "mistakes own" on public.mistakes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
